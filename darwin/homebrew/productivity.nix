@@ -4,8 +4,7 @@
 {
   homebrew = {
     casks = [
-      # Launchers & utilities
-      "alfred"
+      # Launchers & utilities (Alfred is installed manually; darwin/alfred.nix only manages its sites)
       "choosy"
 
       # Knowledge management

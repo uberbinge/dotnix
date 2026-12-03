@@ -12,6 +12,21 @@
   # `eval $(op signin)` per shell.
   home.sessionVariables.OP_BIOMETRIC_UNLOCK_ENABLED = "true";
 
+  # 1Password service account "local-automation" (vault Automation only, token
+  # never expires). With it, op reads op://Automation/... without the app's
+  # Touch ID prompt, including from Claude/omp shells. The token lives in the
+  # login Keychain (service "op-service-account"); machines without that entry
+  # are unaffected. While it is set, op can't see other vaults: use `opp` for those.
+  programs.zsh.envExtra = lib.mkAfter ''
+    if [[ -z "''${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]; then
+      if OP_SERVICE_ACCOUNT_TOKEN="$(/usr/bin/security find-generic-password -a "$USER" -s op-service-account -w 2>/dev/null)"; then
+        export OP_SERVICE_ACCOUNT_TOKEN
+      else
+        unset OP_SERVICE_ACCOUNT_TOKEN
+      fi
+    fi
+  '';
+
   # Agent keys only by default; add explicit host exceptions via settings.
   programs.ssh = {
     enable = true;
@@ -30,6 +45,15 @@
   programs.zsh.initContent = lib.mkAfter ''
     # 1Password SSH Agent override (macOS sets SSH_AUTH_SOCK by default)
     export SSH_AUTH_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+
+    # omp with a provider preset: `omp-preset <name> [args]` overlays
+    # ~/.omp/agent/presets/<name>.yml (presets stay local, not in this repo).
+    omp-preset() {
+      local preset="$HOME/.omp/agent/presets/''${1:?usage: omp-preset <name> [omp args]}.yml"
+      [[ -f "$preset" ]] || { echo "no preset: $preset" >&2; return 1; }
+      shift
+      PI_CONFIG_FILES="$preset" omp "$@"
+    }
 
     telegram() {
       local bot_token chat_id api_url
@@ -65,6 +89,8 @@
   # macOS-specific shell aliases
   programs.zsh.shellAliases = {
     unset-aws = "unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE";
+    # op via the desktop app (Touch ID), for vaults the service account can't see
+    opp = "env -u OP_SERVICE_ACCOUNT_TOKEN op";
   };
 
   imports = [

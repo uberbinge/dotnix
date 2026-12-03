@@ -22,6 +22,7 @@ let
     (mkSite "amazon kindle library" "https://www.amazon.de/hz/mycd/digital-console/contentlist/pdocs/dateDsc/" braveIcon)
     (mkSite "reviews" "https://github.com/pulls/review-requested" braveIcon)
 
+    # URL templates — "o gh owner/repo" → https://github.com/owner/repo
     (mkTemplate "gh" "https://github.com/{}" braveIcon)
   ] ++ config.programs.alfredWebsiteHelper.extraPersonalSites;
 
